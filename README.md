@@ -1,154 +1,48 @@
-**Solar Panel Monitoring Demo (Arduino UNO + INA219 + DS3231 + microSD + I2C LCD)**
+# Solar Panel Monitoring
 
-This project is a simple solar panel monitoring system based on Arduino UNO, designed to measure voltage (V), current (A), power (W), and energy (Wh) in real time. Data is displayed on a 16×2 I2C LCD and logged into a microSD card in CSV format for later analysis (Excel, Python, etc.).
+An Arduino UNO that watches a solar panel, so you do not have to stand outside with a multimeter. It measures voltage, current, power and energy, shows them on a small LCD and writes them to a microSD card.
 
-**📦 Features**
+## Parts
 
-Real-time monitoring of:
+| Part | Job | Connection |
+|---|---|---|
+| Arduino UNO | Does the thinking | |
+| INA219 | Voltage and current | I2C, 0x40 |
+| DS3231 | Knows what time it is, unlike me | I2C, 0x68 |
+| LCD 16x2 with I2C backpack | Shows the numbers | I2C, 0x27 (some have 0x3F) |
+| microSD module | Keeps the log | SPI, CS on pin 10 |
 
-Voltage (V)
+I2C on the UNO is A4 (SDA) and A5 (SCL). SPI is 11 (MOSI), 12 (MISO) and 13 (SCK).
 
-Current (A)
+SD cards run on 3.3 V. Use a module with a regulator, or say goodbye to the card.
 
-Power (W)
+## What it does
 
-Energy accumulation (Wh)
+1. Reads the INA219 in the 32 V, 2 A range.
+2. Calculates power, and adds it up to energy in Wh.
+3. Shows the values on the LCD, then the clock for a moment.
+4. Appends a line to a CSV file, and flushes every 5 lines so the card lives longer.
 
-Accurate timestamp using DS3231 RTC
-
-Automatic data logging to microSD (CSV)
-
-Live display on I2C LCD 16×2
-
-Data smoothing using Exponential Moving Average (EMA)
-
-Safe SD card handling with periodic flush every 5 writes
-
-**🛠️ Hardware Components**
-Component	Function
-Arduino UNO	Main MCU for reading sensors & storing data
-INA219	Measures voltage & current from the solar panel
-DS3231 RTC	Provides real-time clock timestamp
-LCD 16×2 I2C (0x27/0x3F)	Displays live monitoring data
-MicroSD module (SPI)	Saves CSV logs
-Capacitors & resistors	Decoupling & pull-up/pull-down if needed
-
-**🔌 Pin Connections**
-I2C — Arduino UNO
-Device	SDA	SCL	Address
-LCD 16×2 I2C	A4	A5	0x27 (common)
-INA219	A4	A5	0x40
-DS3231	A4	A5	0x68
-SPI — MicroSD
-Signal	Pin
-CS	10
-MOSI	11
-MISO	12
-SCK	13
-
-⚠️ Use a 3.3V-regulated microSD module to avoid damaging the SD card.
-
-**🧪 How It Works**
-
-INA219 reads voltage and current from the solar panel.
-
-The Arduino computes:
-
-Power (P = V × I)
-
-Accumulated energy (Wh)
-
-EMA smoothing is applied to stabilize noisy readings.
-
-DS3231 RTC provides accurate timestamps.
-
-Data is shown on the LCD.
-
-Data is logged into a CSV file on the microSD card:
-
+```
 timestamp,voltage_V,current_A,power_W,energy_Wh
-2025-11-20 13:25:18,12.50,0.32,4.00,0.0011
-
-
-Logging is always appended, never overwrites existing data.
-
-**📁 CSV Log Structure
-**
-Columns:
-
-timestamp
-
-voltage_V
-
-current_A
-
-power_W
-
-energy_Wh
-
-Example:
-
 2025-11-20 14:02:33,12.487,0.113,1.407,0.0041
 2025-11-20 14:02:34,12.489,0.115,1.436,0.0045
+```
 
-**▶️ How to Use**
+If the clock is missing it logs the time since start. If the card is missing it keeps measuring and simply does not write it down. If the INA219 is missing, well, then you own a clock.
 
-Connect all components according to the wiring table.
+## Build it
 
-Load the provided code into Arduino IDE.
+1. Open `Solar_Panel_Monitoring.ino` in the Arduino IDE.
+2. Install Adafruit INA219, RTClib and LiquidCrystal I2C.
+3. Wire it like the table, put in a FAT32 card and upload.
 
-Install required libraries:
+The KiCad files are here, and `Solar_Panel_Monitoring.pdsprj` is the simulation for Proteus.
 
-Adafruit INA219
+## Known issues
 
-RTClib
+- The moving average does nothing yet. The new reading overwrites the old average one line before the formula, so the values are honest but not smooth.
+- The energy counts one second per round, while the LCD pauses make a round longer than that. The Wh come out too low.
+- The Arduino SD library wants short 8.3 file names, and `panelsurya_log.csv` is not short. If the file does not show up, rename it first.
 
-LiquidCrystal_I2C
-
-SD
-
-Upload the sketch to Arduino UNO.
-
-Insert a FAT32-formatted microSD card.
-
-Power the system and observe live monitoring on LCD or Serial Monitor.
-
-
-**📸 LCD Display Example**
-
-Line 1:
-
-V:12.5,I:0.12
-
-
-Line 2:
-
-P:1.5,E:0.004
-
-
-It also periodically shows the current time:
-
-14:32:11
-
-
-**⚙️ Technical Notes**
-
-EMA smoothing uses:
-
-EMA = (1 - α)*old + α*new
-α = 0.25
-
-
-Energy (Wh) is computed from smoothed power (W).
-
-CSV is flushed every 5 writes to extend SD card life.
-
-If RTC lost power, it auto-syncs to compile-time.
-
-**📝 License**
-
-This project is free to use for learning, research, or personal applications.
-
-**🤝 Contributions**
-
-Feel free to open issues or pull requests for improvements, bug fixes, or new features due this project is only a learning tools for me. Thanks
+Made for learning. Use it for anything you like.
