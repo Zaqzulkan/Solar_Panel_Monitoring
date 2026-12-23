@@ -1,27 +1,26 @@
 # Solar Panel Monitoring
 
-An Arduino UNO that watches a solar panel, so you do not have to stand outside with a multimeter. It measures voltage, current, power and energy, shows them on a small LCD and writes them to a microSD card.
+Arduino UNO that measures the voltage, current, power and energy of a solar panel. It shows the values on a 16x2 LCD and saves them to a microSD card as CSV, so you can open it later in Excel or Python.
 
-## Parts
+## Wiring
 
-| Part | Job | Connection |
-|---|---|---|
-| Arduino UNO | Does the thinking | |
-| INA219 | Voltage and current | I2C, 0x40 |
-| DS3231 | Knows what time it is, unlike me | I2C, 0x68 |
-| LCD 16x2 with I2C backpack | Shows the numbers | I2C, 0x27 (some have 0x3F) |
-| microSD module | Keeps the log | SPI, CS on pin 10 |
+| Component | Connection |
+|---|---|
+| INA219 (voltage and current) | I2C, 0x40 |
+| DS3231 (clock) | I2C, 0x68 |
+| LCD 16x2 I2C | I2C, 0x27 (some are 0x3F) |
+| microSD module | CS 10, MOSI 11, MISO 12, SCK 13 |
 
-I2C on the UNO is A4 (SDA) and A5 (SCL). SPI is 11 (MOSI), 12 (MISO) and 13 (SCK).
+I2C is on A4 (SDA) and A5 (SCL). Use a microSD module that has a 3.3V regulator, otherwise you can damage the card.
 
-SD cards run on 3.3 V. Use a module with a regulator, or say goodbye to the card.
+## How to use
 
-## What it does
+1. Install Adafruit INA219, RTClib and LiquidCrystal_I2C in Arduino IDE.
+2. Connect everything like the table above.
+3. Put in a microSD card formatted as FAT32.
+4. Upload `Solar_Panel_Monitoring.ino`.
 
-1. Reads the INA219 in the 32 V, 2 A range.
-2. Calculates power, and adds it up to energy in Wh.
-3. Shows the values on the LCD, then the clock for a moment.
-4. Appends a line to a CSV file, and flushes every 5 lines so the card lives longer.
+The log looks like this:
 
 ```
 timestamp,voltage_V,current_A,power_W,energy_Wh
@@ -29,20 +28,14 @@ timestamp,voltage_V,current_A,power_W,energy_Wh
 2025-11-20 14:02:34,12.489,0.115,1.436,0.0045
 ```
 
-If the clock is missing it logs the time since start. If the card is missing it keeps measuring and simply does not write it down. If the INA219 is missing, well, then you own a clock.
+New data is always added at the end, and it's written to the card every 5 rows. It still runs without the RTC (it logs the uptime instead) or without the SD card (it only shows the LCD).
 
-## Build it
-
-1. Open `Solar_Panel_Monitoring.ino` in the Arduino IDE.
-2. Install Adafruit INA219, RTClib and LiquidCrystal I2C.
-3. Wire it like the table, put in a FAT32 card and upload.
-
-The KiCad files are here, and `Solar_Panel_Monitoring.pdsprj` is the simulation for Proteus.
+There's also a KiCad schematic, and a Proteus file if you want to simulate it first.
 
 ## Known issues
 
-- The moving average does nothing yet. The new reading overwrites the old average one line before the formula, so the values are honest but not smooth.
-- The energy counts one second per round, while the LCD pauses make a round longer than that. The Wh come out too low.
-- The Arduino SD library wants short 8.3 file names, and `panelsurya_log.csv` is not short. If the file does not show up, rename it first.
+- The EMA smoothing doesn't do anything right now, the old value gets overwritten before it's used.
+- Energy is calculated as if every loop takes 1 second, but the LCD delays make it longer, so the Wh value is lower than it should be.
+- `panelsurya_log.csv` is longer than the 8.3 file names the Arduino SD library supports. If the file doesn't show up, use a shorter name.
 
-Made for learning. Use it for anything you like.
+This is a learning project, feel free to open an issue or a pull request.
